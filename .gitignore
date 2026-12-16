@@ -1,0 +1,5 @@
+.env
+.build/
+build/
+.DS_Store
+logs/
