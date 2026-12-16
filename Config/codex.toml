@@ -1,4 +1,4 @@
-# Codex profile for the brain. It can use only the tools OpenDive gives it, so every action passes the safety gate.
+# Codex profile for the brain. It can use only the tools Duosor gives it, so every action passes the safety gate.
 web_search = "disabled"
 cli_auth_credentials_store = "file"
 

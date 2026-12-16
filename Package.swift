@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "OpenDive",
+    name: "Duosor",
     platforms: [.macOS(.v15)],
     targets: [
-        .executableTarget(name: "OpenDive"),
-        .testTarget(name: "OpenDiveTests", dependencies: ["OpenDive"], exclude: ["Screens"]),
+        .executableTarget(name: "Duosor"),
+        .testTarget(name: "DuosorTests", dependencies: ["Duosor"], exclude: ["Screens"]),
     ],
     swiftLanguageModes: [.v5]
 )
