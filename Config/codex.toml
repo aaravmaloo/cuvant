@@ -1,0 +1,21 @@
+# Codex profile for the brain. It can use only the tools OpenDive gives it, so every action passes the safety gate.
+web_search = "disabled"
+cli_auth_credentials_store = "file"
+
+[features]
+shell_tool = false
+unified_exec = false
+view_image = false
+plugins = false
+apps = false
+browser_use = false
+browser_use_external = false
+computer_use = false
+image_generation = false
+goals = false
+hooks = false
+multi_agent = false
+sleep_tool = false
+tool_suggest = false
+workspace_dependencies = false
+model_catalog_in_context = false
