@@ -83,8 +83,9 @@ final class SessionController {
         let agent = Agent(
             environment: environment,
             onAction: { [weak self] in self?.record("Action: \($0)") },
+            onTitle: { [weak self] in self?.session?.bar.model.status = $0 },
             onDoubleEscape: { [weak self] in self?.stop() })
-        let bar = CommandBar(actions: .init(
+        let bar = CommandBar(canvas: agent.canvas, approval: agent.approval, actions: .init(
             submit: { [weak self] request in Task { await self?.handle(request) } },
             toggleMicrophone: { [weak self] in self?.toggleMicrophone() },
             stop: { [weak self] in self?.stop() }))
@@ -101,7 +102,7 @@ final class SessionController {
     @discardableResult
     private func handle(_ request: String) async -> String {
         guard let session else { return "stopped" }
-        record("Request: \(request)")
+        record("Request (\(Speed.current.rawValue)): \(request)")
         if state != .working { session.agent.acknowledge() }
         try? await session.agentStart?.value
         guard self.session === session else { return "stopped" }

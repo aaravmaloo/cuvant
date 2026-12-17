@@ -13,6 +13,7 @@ enum TypedRequest {
         do {
             var agent: Agent!
             var isWriting = false
+            var bar: CommandBar?
             agent = Agent(
                 environment: try AppEnvironment.load(),
                 onAction: {
@@ -23,7 +24,15 @@ enum TypedRequest {
                     if !isWriting { log("starts writing: \(words)") }
                     isWriting = true
                 },
+                onTitle: {
+                    bar?.model.status = $0
+                    log("title: \($0)")
+                },
                 onDoubleEscape: { agent.interrupt(reason: "Stopped.") })
+            bar = CommandBar(canvas: agent.canvas, approval: agent.approval, actions: .init(
+                submit: { request in Task { await agent.handle(request) } }, toggleMicrophone: {},
+                stop: { agent.interrupt(reason: "Stopped.") }))
+            bar?.show()
             try await agent.start()
             log("ready")
             for request in requests {
@@ -33,6 +42,7 @@ enum TypedRequest {
                 try await Task.sleep(for: .seconds(2))
             }
             agent.stop()
+            bar?.close()
         } catch {
             log("failed: \(error.localizedDescription)")
         }
