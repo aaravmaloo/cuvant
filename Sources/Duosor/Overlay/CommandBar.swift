@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The pill at the top of the screen: shows what is going on, takes typed requests, mutes and stops.
+/// The badge at the top of the screen: shows what is going on, takes typed requests, mutes and stops.
 @MainActor
 final class CommandBar {
     struct Actions {
@@ -20,13 +20,13 @@ final class CommandBar {
         var text = ""
     }
 
-    private static let size = CGSize(width: 480, height: 64)
-    private static let topMargin = 6.0
+    private static let size = CGSize(width: 640, height: 130)
+    private static let topMargin = 4.0
 
     let model = Model()
     private let panel: CommandPanel
 
-    init(actions: Actions) {
+    init(canvas: Canvas, approval: Approval, actions: Actions) {
         panel = CommandPanel(contentRect: CGRect(origin: .zero, size: Self.size),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -36,8 +36,13 @@ final class CommandBar {
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(rootView: CommandBarView(
-            model: model, actions: actions, startTyping: { [weak self] in self?.startTyping() },
-            stopTyping: { [weak self] in self?.stopTyping() }))
+            model: model, canvas: canvas, approval: approval, actions: actions,
+            startTyping: { [weak self] in self?.startTyping() }, stopTyping: { [weak self] in self?.stopTyping() }))
+    }
+
+    func show() {
+        place()
+        panel.orderFrontRegardless()
     }
 
     /// Typing works without taking the user's app out of front.
@@ -74,72 +79,130 @@ private final class CommandPanel: NSPanel {
 
 private struct CommandBarView: View {
     let model: CommandBar.Model
+    let canvas: Canvas
+    let approval: Approval
     let actions: CommandBar.Actions
     let startTyping: () -> Void
+    let stopTyping: () -> Void
+
+    /// A capsule while there is one line.
+    private static let shape = RoundedRectangle(cornerRadius: 20)
+
+    @AppStorage(Speed.defaultsKey) private var speed = Speed.slow
+
+    var body: some View {
+        VStack(spacing: -7) {
+            Blossom(isAwake: model.isWorking).zIndex(1)
+            pill
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.smooth(duration: 0.2), value: model.isTyping)
+        .animation(.smooth(duration: 0.2), value: model.status)
+        .animation(.smooth(duration: 0.2), value: approval.question)
+        .animation(.smooth(duration: 0.2), value: canvas.items.isEmpty)
+    }
+
+    private var pill: some View {
+        Group {
+            if let question = approval.question {
+                ApprovalPrompt(question: question, approval: approval)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 6)
+                    .padding(.vertical, 7)
+            } else {
+                controls
+                    .padding(.leading, 14)
+                    .padding(.trailing, 7)
+                    .frame(height: 32)
+            }
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.black.opacity(0.85))
+        .background(.white.opacity(0.55), in: Self.shape)
+        .background(.ultraThinMaterial, in: Self.shape)
+        .environment(\.colorScheme, .light)
+        .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 8) {
+            if model.isTyping {
+                RequestField(model: model, submit: actions.submit, stopTyping: stopTyping)
+            } else {
+                Button(action: startTyping) {
+                    Text(model.status).lineLimit(1).truncationMode(.head)
+                        .modifier(Shimmer(isActive: model.isWorking))
+                        .contentShape(.rect)
+                }
+                .help("Type a request")
+            }
+            if !canvas.items.isEmpty {
+                button("eraser.fill", "Erase the drawings") { withAnimation { canvas.clear() } }
+            }
+            button(speed.symbol, "\(speed.title): \(speed.explanation). Click for \(speed.other.title.lowercased()).") {
+                speed = speed.other
+            }
+            .contentTransition(.symbolEffect(.replace))
+            if model.isTyping || !model.isMicrophoneOn {
+                button(model.isMicrophoneOn ? "mic.fill" : "mic.slash.fill",
+                       model.isMicrophoneOn ? "Turn off the microphone" : "Turn on the microphone",
+                       action: actions.toggleMicrophone)
+            }
+            Button(action: actions.stop) {
+                RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 7, height: 7)
+                    .frame(width: 18, height: 18).background(.black, in: .circle)
+            }
+            .help("Stop Duosor")
+            .accessibilityLabel("Stop Duosor")
+        }
+    }
+
+    private func button(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11)).frame(width: 18, height: 18).contentShape(.rect)
+        }
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}
+
+private struct RequestField: View {
+    @Bindable var model: CommandBar.Model
+    let submit: (String) -> Void
     let stopTyping: () -> Void
 
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        @Bindable var model = model
-        HStack(spacing: 10) {
-            Circle().fill(OverlayStyle.accent).frame(width: 10, height: 10)
-                .phaseAnimator([1.0, 0.35]) { dot, opacity in
-                    dot.opacity(model.isWorking ? opacity : 1)
-                } animation: { _ in .easeInOut(duration: 0.6) }
-                .accessibilityHidden(true)
-
-            if model.isTyping {
-                TextField("Tell Duosor what to do", text: $model.text)
-                    .textFieldStyle(.plain)
-                    .focused($isFocused)
-                    .onSubmit(submit)
-                    .onExitCommand(perform: stopTyping)
-                    .onAppear { isFocused = true }
-                    .frame(width: 320)
-            } else {
-                Button(action: startTyping) {
-                    Text(model.status).lineLimit(1).truncationMode(.head).frame(maxWidth: 300)
-                }
-                .help("Type a request")
+        TextField("Tell Duosor what to do", text: $model.text)
+            .textFieldStyle(.plain)
+            .focused($isFocused)
+            .onSubmit {
+                let request = model.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                stopTyping()
+                if !request.isEmpty { submit(request) }
             }
-
-            Button(action: actions.toggleMicrophone) {
-                Image(systemName: model.isMicrophoneOn ? "mic.fill" : "mic.slash")
-                    .frame(width: 24, height: 24).contentShape(.rect)
-            }
-            .help(model.isMicrophoneOn ? "Turn off the microphone" : "Turn on the microphone")
-            .accessibilityLabel(model.isMicrophoneOn ? "Turn off the microphone" : "Turn on the microphone")
-
-            Button(action: actions.stop) {
-                Image(systemName: "stop.circle.fill").frame(width: 24, height: 24).contentShape(.rect)
-            }
-            .help("Stop Duosor")
-            .accessibilityLabel("Stop Duosor")
-        }
-        .buttonStyle(.plain)
-        .font(.system(size: 15, weight: .medium))
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .frame(height: 44)
-        .modifier(Glass())
-        .animation(.smooth(duration: 0.2), value: model.isTyping)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func submit() {
-        let request = model.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        stopTyping()
-        if !request.isEmpty { actions.submit(request) }
+            .onExitCommand(perform: stopTyping)
+            .onAppear { isFocused = true }
+            .frame(width: 280)
     }
 }
 
-private struct Glass: ViewModifier {
+/// Darkens the text from left to right again and again while something is going on.
+private struct Shimmer: ViewModifier {
+    let isActive: Bool
+
     func body(content: Content) -> some View {
-        if #available(macOS 26, *) {
-            content.glassEffect(.regular, in: .capsule)
-        } else {
-            content.background(.regularMaterial, in: .capsule)
-        }
+        content.phaseAnimator([-0.4, 1.4]) { text, position in
+            text.mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: position - 0.4),
+                            .init(color: .black.opacity(isActive ? 0.4 : 1), location: position),
+                            .init(color: .black, location: position + 0.4)],
+                    startPoint: .leading, endPoint: .trailing)
+            }
+        } animation: { _ in .linear(duration: 1.1) }
     }
 }

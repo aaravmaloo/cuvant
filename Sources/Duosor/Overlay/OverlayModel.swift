@@ -1,14 +1,16 @@
 import Observation
 import SwiftUI
 
-/// What the overlay shows on every display. Points are global, with a top-left origin.
+/// What the overlay shows on every display besides the canvas. Points are global, with a top-left origin.
 @MainActor
 @Observable
 final class OverlayModel {
     var cursor: CGPoint?
+    /// The brain's answer, written under the badge.
     var words = ""
-    var isThinking = false
-    var drawings: [Drawing] = []
+    var isWriting = false
+    /// Top center of the answer.
+    var wordsPosition = CGPoint.zero
     /// Goes up with every click, which plays the ripple.
     var clicks = 0
 }
