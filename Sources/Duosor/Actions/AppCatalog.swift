@@ -32,6 +32,11 @@ struct AppCatalog {
             .deletingPathExtension().lastPathComponent ?? "Safari"
     }
 
+    static func isBrowser(_ app: NSRunningApplication) -> Bool {
+        NSWorkspace.shared.urlsForApplications(toOpen: URL(string: "https://example.com")!)
+            .contains { $0.standardizedFileURL == app.bundleURL?.standardizedFileURL }
+    }
+
     func find(_ name: String) throws -> URL {
         let wanted = Self.normalize(name)
         if let exact = apps.first(where: { Self.normalize($0.key) == wanted }) { return exact.value }

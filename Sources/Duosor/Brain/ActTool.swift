@@ -6,7 +6,8 @@ enum ActTool {
 
     /// Ends every report that has a screenshot. Without it the model tends to assume its input worked.
     static let checkReminder = "Sent does not mean it worked. Read the screenshot: does it show what you expected? "
-        + "If not, fix it or say what went wrong. Only report a result you can read there."
+        + "If not, wait and look again or try another way, and say what went wrong only after that. "
+        + "Only report a result you can read there."
 
     static let specification: [String: Any] = [
         "type": "function",
@@ -44,14 +45,7 @@ enum ActTool {
         ]),
         action("open_app", ["name": field("string", "Installed app name")]),
         action("open_url", ["url": field("string", "Full http or https address")]),
-        action("draw_circle", [
-            "x": field("integer", "Left edge of the circled area"), "y": field("integer", "Top edge of the circled area"),
-            "width": field("integer", "Pixels"), "height": field("integer", "Pixels"),
-        ]),
-        action("draw_arrow", ["x": x, "y": y, "to_x": x, "to_y": y]),
-        action("write_note", ["x": x, "y": y, "text": field("string", "A few words")]),
-        action("clear_drawings", [:]),
-        action("wait", ["seconds": field("number", "Up to 10, for loading")]),
+        action("wait", ["seconds": field("number", "Up to 10, for things that load in an app. Web pages are waited for by themselves")]),
     ]
 
     private static func action(

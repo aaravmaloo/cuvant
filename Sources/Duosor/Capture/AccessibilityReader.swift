@@ -11,6 +11,8 @@ struct ScreenElement {
 struct AccessibilityReader {
     private static let messagingTimeout: Float = 0.5
     private static let searchSeconds = 1.0
+    /// Browsers have their web page well within this many elements.
+    private static let pageSearchLimit = 600
     private static let interactiveRoles: Set<String> = [
         "AXButton", "AXLink", "AXTextField", "AXTextArea", "AXSearchField", "AXCheckBox", "AXRadioButton",
         "AXPopUpButton", "AXComboBox", "AXMenuButton", "AXMenuItem", "AXSlider", "AXDisclosureTriangle",
@@ -54,6 +56,25 @@ struct AccessibilityReader {
     private static func frontWindow(of app: AXUIElement) -> AXUIElement? {
         // System prompts have windows but never report a focused one.
         app.element(kAXFocusedWindowAttribute) ?? app.elements(kAXWindowsAttribute).first
+    }
+
+    /// The address of the web page in the app's front window, if it is still loading.
+    func loadingPage(in app: NSRunningApplication) -> URL? {
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(appElement, Self.messagingTimeout)
+        guard let window = Self.frontWindow(of: appElement) else { return nil }
+        var queue = [window]
+        var next = 0
+        while next < min(queue.count, Self.pageSearchLimit) {
+            let element = queue[next]
+            next += 1
+            // Some browsers draw their own buttons as a web page too, but not from a web address.
+            if element.string(kAXRoleAttribute) == "AXWebArea", let url = element.url, url.scheme?.hasPrefix("http") == true {
+                return element.bool("AXLoaded") == false ? url : nil
+            }
+            queue += element.elements(kAXChildrenAttribute)
+        }
+        return nil
     }
 
     private static func isOnScreen(_ point: CGPoint) -> Bool {
@@ -105,6 +126,10 @@ extension AXUIElement {
     }
 
     func string(_ name: String) -> String? { attribute(name) as? String }
+
+    func bool(_ name: String) -> Bool? { attribute(name) as? Bool }
+
+    var url: URL? { attribute(kAXURLAttribute) as? URL }
 
     func element(_ name: String) -> AXUIElement? {
         guard let value = attribute(name), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }

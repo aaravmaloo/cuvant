@@ -44,9 +44,16 @@ actor ActionExecutor {
         return (parts.joined(separator: ", "), window?.frame.map { CGPoint(x: $0.midX, y: $0.midY) })
     }
 
+    /// The web page the user is looking at, if it is still loading.
+    func loadingPage() -> URL? {
+        guard let app = NSWorkspace.shared.frontmostApplication, AppCatalog.isBrowser(app) else { return nil }
+        return accessibility.loadingPage(in: app)
+    }
+
     func target(of action: DesktopAction) throws -> ActionTarget {
         var target = ActionTarget()
         let frontApp = NSWorkspace.shared.frontmostApplication
+        target.appName = frontApp?.localizedName ?? ""
         target.appBundleID = frontApp?.bundleIdentifier ?? ""
         switch action {
         case .click(let point, _, _, _, _), .drag(_, let point, _):
@@ -58,7 +65,7 @@ actor ActionExecutor {
         case .typeText, .pressKeys:
             target.isSecureField = accessibility.focusedElement()?.isSecureTextField ?? false
             target.isDuosor = frontApp?.processIdentifier == getpid()
-        case .listElements, .move, .scroll, .openApp, .openURL, .wait, .draw, .clearDrawings:
+        case .listElements, .move, .scroll, .openApp, .openURL, .wait:
             break
         }
         return target
@@ -108,8 +115,6 @@ actor ActionExecutor {
             try await waitUntilInFront(NSWorkspace.shared.open(url, configuration: .init()))
         case .wait(let seconds):
             try await Task.sleep(for: .seconds(seconds))
-        case .draw, .clearDrawings:
-            break
         }
         // Input can be ignored by the app, so only the screenshot shows whether it worked.
         return "sent"
