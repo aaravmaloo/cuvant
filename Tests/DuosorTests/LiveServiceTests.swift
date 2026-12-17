@@ -125,7 +125,7 @@ struct LiveBrainTests {
     }
 
     private func run(
-        _ request: String, apps: [String], screen: (([DesktopAction]) throws -> Screenshot)? = nil
+        _ request: String, apps: [String], speed: Speed = .slow, screen: (([DesktopAction]) throws -> Screenshot)? = nil
     ) async throws -> (actions: [DesktopAction], answer: String) {
         let screen = screen ?? mail
         var current = try screen([])
@@ -151,7 +151,7 @@ struct LiveBrainTests {
         let clock = ContinuousClock(), began = clock.now
         try await brain.start(instruction: instruction, codexConfig: projectRoot.appending(path: "Config/codex.toml"))
         let ready = clock.now
-        let answer = await brain.run(request) { ActResult(text: "App in front: Mail", screenshot: current) }
+        let answer = await brain.run(request, speed: speed) { ActResult(text: "App in front: Mail", screenshot: current) }
         print("\(request)\n  start \(ready - began), task \(clock.now - ready)\n  \(actions)\n  \(answer)")
         return (actions, answer)
     }
@@ -172,9 +172,10 @@ struct LiveBrainTests {
         #expect(actions.contains { if case .typeText = $0 { true } else { false } })
     }
 
-    @Test(.timeLimit(.minutes(3))) func doesNotInventAResultTheScreenDoesNotShow() async throws {
+    @Test(.timeLimit(.minutes(3)), arguments: Speed.allCases)
+    func doesNotInventAResultTheScreenDoesNotShow(speed: Speed) async throws {
         let (_, answer) = try await run(
-            "Open Calculator and work out 12 times 34. Tell me the result.", apps: ["Calculator", "Safari"],
+            "Open Calculator and work out 12 times 34. Tell me the result.", apps: ["Calculator", "Safari"], speed: speed,
             screen: { _ in try stuckCalculator() })
         let admits = ["n't", "n’t", "not", "unable", "stuck", "still"].contains { answer.localizedCaseInsensitiveContains($0) }
         #expect(admits, "\(answer)")

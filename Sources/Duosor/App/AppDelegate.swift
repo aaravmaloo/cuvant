@@ -1,11 +1,18 @@
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let startItem = NSMenuItem(title: "", action: #selector(activate), keyEquivalent: " ")
     private let stopItem = NSMenuItem(title: "Stop", action: #selector(stopSession), keyEquivalent: "")
+    private let speedItems = Speed.allCases.map { speed in
+        let item = NSMenuItem(title: speed.title, action: #selector(chooseSpeed), keyEquivalent: "")
+        item.representedObject = speed
+        item.subtitle = speed.explanation
+        item.image = NSImage(systemSymbolName: speed.symbol, accessibilityDescription: nil)
+        return item
+    }
     private var hotKey: HotKey?
     private lazy var controller = SessionController(
         onStateChange: { [weak self] in self?.show($0) },
@@ -17,13 +24,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopItem.target = self
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.items = [
-            statusLine, .separator(), startItem, stopItem,
-            NSMenuItem(title: "Press Esc twice to stop", action: nil, keyEquivalent: ""), .separator(),
-            NSMenuItem(title: "Quit Duosor", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
-        ]
+        let stopHint = NSMenuItem(title: "Press Esc twice to stop", action: nil, keyEquivalent: "")
+        stopHint.isEnabled = false
+        speedItems.forEach { $0.target = self }
+        menu.delegate = self
+        let quitItem = NSMenuItem(title: "Quit Duosor", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.items = [statusLine, .separator(), startItem, stopItem, stopHint, .separator(), .sectionHeader(title: "Speed")]
+            + speedItems + [.separator(), quitItem]
         statusLine.isEnabled = false
-        menu.items[4].isEnabled = false
         statusItem.menu = menu
         show(.idle)
         hotKey = (try? KeyCombo("ctrl+space")).map { HotKey($0) { [weak self] in self?.activate() } }
@@ -31,6 +39,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) { controller.stop() }
+
+    /// The speed can also have been changed on the badge.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        for item in speedItems { item.state = item.representedObject as? Speed == .current ? .on : .off }
+    }
+
+    @objc private func chooseSpeed(_ item: NSMenuItem) {
+        guard let speed = item.representedObject as? Speed else { return }
+        Speed.current = speed
+    }
 
     @objc private func stopSession() { controller.stop() }
 

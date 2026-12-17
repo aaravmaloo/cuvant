@@ -9,23 +9,26 @@ struct ActResult {
 @MainActor
 final class ComputerBrain {
     private let config: AppConfig
-    /// Everything written so far in the message the brain is writing.
+    /// The words written so far in the message the brain is writing, and each drawing command in it.
     private let onWords: (String) -> Void
+    private let onSketch: (Result<SketchCommand, Error>) -> Void
     private let act: ([DesktopAction.Arguments]) async -> ActResult
     private let connection = CodexConnection()
     private var threadID = ""
     private var turnID: String?
     private var finished: CheckedContinuation<String, Never>?
     private var answer = ""
-    private var writing = (messageID: "", text: "")
+    private var writing = (messageID: "", reader: MessageReader())
     private var actions: Task<Void, Never>?
 
     var isWorking: Bool { finished != nil }
 
     init(config: AppConfig, onWords: @escaping (String) -> Void = { _ in },
+         onSketch: @escaping (Result<SketchCommand, Error>) -> Void = { _ in },
          act: @escaping ([DesktopAction.Arguments]) async -> ActResult) {
         self.config = config
         self.onWords = onWords
+        self.onSketch = onSketch
         self.act = act
     }
 
@@ -65,8 +68,8 @@ final class ComputerBrain {
         return id
     }
 
-    /// Works on the request until it is done and returns what to tell the user.
-    func run(_ request: String, look: @escaping () async -> ActResult) async -> String {
+    /// Works on the request until it is done and returns what to tell the user, if anything.
+    func run(_ request: String, speed: Speed = .slow, look: @escaping () async -> ActResult) async -> String {
         answer = ""
         return await withCheckedContinuation { continuation in
             finished = continuation
@@ -75,10 +78,10 @@ final class ComputerBrain {
                     let now = await look()
                     // The user may have stopped it already.
                     guard isWorking else { return }
-                    var input: [[String: Any]] = [["type": "text", "text": "User: \(request)\n\n\(now.text)"]]
+                    var input: [[String: Any]] = [["type": "text", "text": "User: \(request)\n\nSpeed: \(speed.rawValue)\n\(now.text)"]]
                     if let screenshot = now.screenshot { input.append(["type": "image", "url": screenshot.dataURL]) }
                     let response = try await connection.request("turn/start", [
-                        "threadId": threadID, "effort": config.brainEffort, "serviceTier": config.brainServiceTier,
+                        "threadId": threadID, "effort": config.brainEffort[speed], "serviceTier": config.brainServiceTier,
                         "input": input,
                     ])
                     let id = (response["turn"] as? [String: Any])?["id"] as? String
@@ -141,17 +144,20 @@ final class ComputerBrain {
             // Text can still arrive from a turn that was just stopped.
             guard isWorking, turnID == nil || parameters["turnId"] as? String == turnID else { return }
             let id = parameters["itemId"] as? String ?? ""
-            if id != writing.messageID { writing = (id, "") }
-            writing.text += parameters["delta"] as? String ?? ""
-            onWords(writing.text)
+            if id != writing.messageID { writing = (id, MessageReader()) }
+            let before = writing.reader.words
+            writing.reader.read(parameters["delta"] as? String ?? "").forEach(onSketch)
+            if writing.reader.words != before { onWords(writing.reader.words.trimmingCharacters(in: .whitespacesAndNewlines)) }
         case "item/completed":
-            let item = parameters["item"] as? [String: Any]
-            if item?["type"] as? String == "agentMessage" { answer = item?["text"] as? String ?? "" }
+            guard let item = parameters["item"] as? [String: Any], item["type"] as? String == "agentMessage",
+                  isWorking, item["id"] as? String == writing.messageID else { return }
+            writing.reader.finishLine().forEach(onSketch)
+            answer = writing.reader.words.trimmingCharacters(in: .whitespacesAndNewlines)
         case "turn/completed":
             // An interrupted turn completes late, possibly after the next one has started.
             guard let turnID, turn?["id"] as? String == turnID else { return }
             let error = (turn?["error"] as? [String: Any])?["message"] as? String
-            finish(error.map { "failed: \($0)" } ?? (answer.isEmpty ? "done" : answer))
+            finish(error.map { "failed: \($0)" } ?? answer)
         default: break
         }
     }
