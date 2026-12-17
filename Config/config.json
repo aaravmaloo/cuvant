@@ -1,8 +1,10 @@
 {
   "brainModel": "gpt-6.1-terra",
-  "brainEffort": "medium",
+  "brainEffort": { "fast": "low", "slow": "medium" },
   "brainServiceTier": "priority",
   "voiceModel": "gemini-4-live",
+  "approvalModel": "gemini-3.1-flash-lite",
+  "approvalTimeoutSeconds": 4,
   "contextTriggerTokens": 32000,
   "contextTargetTokens": 12000,
   "idleTimeoutSeconds": 300,
@@ -13,6 +15,7 @@
   "stillChangedShare": 0.02,
   "actionSettleMilliseconds": 120,
   "maxSettleMilliseconds": 1500,
+  "pageLoadSeconds": 10,
   "maxAccessibilityElements": 150,
 
   "cursorGlideMilliseconds": 120,
@@ -21,11 +24,13 @@
   "mouseQuietMilliseconds": 600,
   "doubleEscapeSeconds": 1,
 
+  "holdSeconds": { "low": 0.5, "medium": 1.2, "high": 3 },
   "confirmWords": [
     "send", "submit", "post", "publish", "reply", "share", "invite",
     "delete", "remove", "erase", "discard", "trash", "reset", "uninstall", "overwrite", "format",
     "pay", "buy", "purchase", "order", "checkout", "subscribe", "transfer", "donate",
-    "sign out", "log out", "shut down", "restart", "install", "allow", "authorize", "merge", "deploy"
+    "sign out", "log out", "shut down", "restart", "install", "allow", "authorize", "merge", "deploy",
+    "confirm", "accept", "agree", "proceed", "continue", "yes", "ok", "empty", "leave", "unsubscribe"
   ],
   "confirmShortcuts": ["cmd+return", "cmd+delete", "cmd+shift+delete", "cmd+option+shift+delete", "cmd+shift+d", "cmd+q"],
   "confirmReturnInApps": [

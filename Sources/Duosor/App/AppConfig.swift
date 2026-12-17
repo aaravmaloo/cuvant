@@ -2,9 +2,11 @@ import Foundation
 
 struct AppConfig: Decodable {
     let brainModel: String
-    let brainEffort: String
+    let brainEffort: Effort
     let brainServiceTier: String
     let voiceModel: String
+    let approvalModel: String
+    let approvalTimeoutSeconds: Double
     let contextTriggerTokens: Int
     let contextTargetTokens: Int
     let idleTimeoutSeconds: Double
@@ -15,6 +17,7 @@ struct AppConfig: Decodable {
     let stillChangedShare: Double
     let actionSettleMilliseconds: Int
     let maxSettleMilliseconds: Int
+    let pageLoadSeconds: Double
     let maxAccessibilityElements: Int
 
     let cursorGlideMilliseconds: Int
@@ -23,15 +26,37 @@ struct AppConfig: Decodable {
     let mouseQuietMilliseconds: Int
     let doubleEscapeSeconds: Double
 
+    let holdSeconds: HoldSeconds
     let confirmWords: [String]
     let confirmShortcuts: [String]
     let confirmReturnInApps: [String]
+
+    /// How long the user holds Tab to allow a step.
+    struct HoldSeconds: Decodable {
+        let low, medium, high: Double
+
+        subscript(severity: Severity) -> Double {
+            switch severity {
+            case .none, .low: low
+            case .medium: medium
+            case .high: high
+            }
+        }
+    }
+
+    /// How hard the brain thinks at each speed.
+    struct Effort: Decodable {
+        let fast, slow: String
+
+        subscript(speed: Speed) -> String { speed == .fast ? fast : slow }
+    }
 }
 
 struct AppEnvironment {
     let config: AppConfig
     let voiceInstruction: String
     let brainInstruction: String
+    let approvalInstruction: String
     let codexConfig: URL
     let logDirectory: URL
     let geminiAPIKey: String
@@ -51,6 +76,7 @@ struct AppEnvironment {
         return AppEnvironment(
             config: config, voiceInstruction: try instruction("voice-instruction.md"),
             brainInstruction: try instruction("brain-instruction.md"),
+            approvalInstruction: try instruction("approval-instruction.md"),
             codexConfig: configDirectory.appending(path: "codex.toml"),
             logDirectory: root.appending(path: "logs"), geminiAPIKey: key)
     }

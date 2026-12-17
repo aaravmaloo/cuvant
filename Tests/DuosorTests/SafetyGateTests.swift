@@ -6,8 +6,9 @@ struct SafetyGateTests {
     let gate: SafetyGate
     init() throws { gate = SafetyGate(config: try shippedConfig()) }
 
+    /// Steps that are not simply allowed go to Gemini or the user.
     private func needsConfirmation(_ action: DesktopAction, _ target: ActionTarget = ActionTarget()) -> Bool {
-        if case .confirm = gate.evaluate(action, target: target) { true } else { false }
+        gate.evaluate(action, target: target) != .allow
     }
     private func click(_ purpose: String) -> DesktopAction {
         .click(.zero, rightButton: false, count: 1, modifiers: [], purpose: purpose)
@@ -40,7 +41,15 @@ struct SafetyGateTests {
 
     @Test func shortcutsAndPasswordsNeedApproval() throws {
         #expect(needsConfirmation(.pressKeys(try KeyCombo("shift+cmd+delete"), purpose: "tidy up")))
-        #expect(needsConfirmation(.typeText("x"), ActionTarget(isSecureField: true)))
+        // Passwords are never left to Gemini.
+        guard case .ask = gate.evaluate(.typeText("x"), target: ActionTarget(isSecureField: true))
+        else { Issue.record("expected a question"); return }
+    }
+
+    @Test func theUserSeesWhatReturnWouldSubmit() throws {
+        let decision = gate.evaluate(.pressKeys(try KeyCombo("return"), purpose: "Run it"),
+                                     target: ActionTarget(appBundleID: "com.apple.Terminal"), typed: "rm -rf x")
+        #expect(decision == .judge(ApprovalQuestion(title: "Run it", detail: "rm -rf x")))
     }
 
     @Test func cannotControlItself() {
