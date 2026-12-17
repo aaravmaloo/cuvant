@@ -20,14 +20,9 @@ struct Screenshot {
         return CGPoint(x: displayBounds.minX + x / pixelSize.width * displayBounds.width,
                        y: displayBounds.minY + y / pixelSize.height * displayBounds.height)
     }
-
-    func screenSize(width: Double, height: Double) -> CGSize {
-        CGSize(width: width / pixelSize.width * displayBounds.width,
-               height: height / pixelSize.height * displayBounds.height)
-    }
 }
 
-/// Takes screenshots of the display the user is working on, without Duosor's own windows.
+/// Takes screenshots of the display the user is working on. Of Duosor's own windows they show only the canvas.
 struct ScreenCapture {
     private static let pollInterval = Duration.milliseconds(80)
 
@@ -70,7 +65,10 @@ struct ScreenCapture {
             throw DuosorError("No display is available for capture.")
         }
         let ownApp = content.applications.filter { $0.processID == getpid() }
-        return (display, SCContentFilter(display: display, excludingApplications: ownApp, exceptingWindows: []))
+        let canvas = content.windows.filter {
+            $0.owningApplication?.processID == getpid() && $0.title == ScreenOverlay.canvasTitle
+        }
+        return (display, SCContentFilter(display: display, excludingApplications: ownApp, exceptingWindows: canvas))
     }
 
     private func capture(_ target: Target) async throws -> CVPixelBuffer {

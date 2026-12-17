@@ -16,9 +16,6 @@ enum DesktopAction: Equatable {
     case openApp(String)
     case openURL(URL)
     case wait(seconds: Double)
-    /// Drawn on the overlay. These never touch an app.
-    case draw(Drawing)
-    case clearDrawings
 
     private static let defaultScrollLines = 10.0
     private static let maxScrollLines = 100.0
@@ -73,14 +70,6 @@ enum DesktopAction: Equatable {
             guard let url = URL(string: try arguments.string("url")), ["http", "https"].contains(url.scheme?.lowercased()),
                   url.host() != nil else { throw DuosorError("Only full http and https addresses can be opened.") }
             self = .openURL(url)
-        case "draw_circle":
-            let corner = try point()
-            guard let screenshot else { throw DuosorError("Take a screenshot first by passing no actions.") }
-            let size = screenshot.screenSize(width: try arguments.number("width"), height: try arguments.number("height"))
-            self = .draw(.circle(CGRect(origin: corner, size: size)))
-        case "draw_arrow": self = .draw(.arrow(from: try point(), to: try point("to_x", "to_y")))
-        case "write_note": self = .draw(.note(try arguments.string("text"), at: try point()))
-        case "clear_drawings": self = .clearDrawings
         case "wait": self = .wait(seconds: min(max(try arguments.number("seconds"), 0), Self.maxWaitSeconds))
         case let type: throw DuosorError("Unknown action: \(type)")
         }
@@ -113,10 +102,6 @@ enum DesktopAction: Equatable {
         case .scroll(_, let direction, _): "scroll \(direction.rawValue)"
         case .openApp(let name): "open \(name)"
         case .openURL(let url): "open \(url.host() ?? "a website")"
-        case .draw(.circle): "draw a circle"
-        case .draw(.arrow): "draw an arrow"
-        case .draw(.note): "write a note"
-        case .clearDrawings: "clear the drawings"
         case .wait(let seconds): "wait \(seconds.formatted()) s"
         }
     }

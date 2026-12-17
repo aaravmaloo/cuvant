@@ -11,9 +11,8 @@ struct ActionTests {
         let examples: [String: Any] = [
             "x": 1, "y": 2, "to_x": 3, "to_y": 4, "id": 0, "purpose": "p", "text": "t", "keys": "cmd+t",
             "direction": "down", "name": "Safari", "url": "https://example.com", "seconds": 1,
-            "width": 100, "height": 50,
         ]
-        #expect(variants.count == 15)
+        #expect(variants.count == 11)
         for variant in variants {
             let properties = try #require(variant["properties"] as? [String: [String: Any]])
             var values = examples
@@ -37,11 +36,6 @@ struct ActionTests {
         #expect(try action(json) == .move(CGPoint(x: 1280, y: 720)))
         let second = CGRect(x: -1280, y: 100, width: 1280, height: 832)
         #expect(try action(json, display: second) == .move(CGPoint(x: -640, y: 516)))
-    }
-
-    @Test func drawingsAreScaledLikeClicks() throws {
-        let circle = try action(#"{"type":"draw_circle","x":960,"y":540,"width":192,"height":108}"#)
-        #expect(circle == .draw(.circle(CGRect(x: 1280, y: 720, width: 256, height: 144))))
     }
 
     @Test func findsTheTopmostWindow() {
