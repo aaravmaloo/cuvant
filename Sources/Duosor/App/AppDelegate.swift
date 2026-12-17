@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
     private var hotKey: HotKey?
+    private var onboarding: OnboardingWindow?
     private lazy var controller = SessionController(
         onStateChange: { [weak self] in self?.show($0) },
         onError: { [weak self] in self?.showError($0) })
@@ -28,14 +29,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         stopHint.isEnabled = false
         speedItems.forEach { $0.target = self }
         menu.delegate = self
+        let setUpItem = NSMenuItem(title: "Set Up Duosor…", action: #selector(setUp), keyEquivalent: "")
+        setUpItem.target = self
         let quitItem = NSMenuItem(title: "Quit Duosor", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         menu.items = [statusLine, .separator(), startItem, stopItem, stopHint, .separator(), .sectionHeader(title: "Speed")]
-            + speedItems + [.separator(), quitItem]
+            + speedItems + [.separator(), setUpItem, quitItem]
         statusLine.isEnabled = false
         statusItem.menu = menu
         show(.idle)
         hotKey = (try? KeyCombo("ctrl+space")).map { HotKey($0) { [weak self] in self?.activate() } }
-        Task { _ = await Permissions.requestMissing() }
+        NSApp.mainMenu = .duosor
+        if let step = OnboardingStep.firstUnfinished(.current) { openOnboarding(at: step) }
     }
 
     func applicationWillTerminate(_ notification: Notification) { controller.stop() }
@@ -53,14 +57,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stopSession() { controller.stop() }
 
     @objc private func activate() {
-        Task {
-            let missing = controller.state == .idle ? await Permissions.requestMissing() : []
-            guard missing.isEmpty else {
-                return showError("Allow \(missing.formatted()) for Duosor in System Settings > "
-                    + "Privacy & Security, then reopen Duosor.")
-            }
-            await controller.activate()
-        }
+        if let onboarding { return onboarding.shortcutPressed() }
+        if controller.state == .idle, let step = OnboardingStep.firstUnfinished(.current) { return openOnboarding(at: step) }
+        Task { await controller.activate() }
+    }
+
+    @objc private func setUp() { openOnboarding(at: .firstUnfinished(.current) ?? .welcome) }
+
+    private func openOnboarding(at step: OnboardingStep) {
+        if let onboarding { return onboarding.show() }
+        controller.stop()
+        do {
+            onboarding = OnboardingWindow(
+                step: step, config: try .load(),
+                onFinish: { [weak self] in Task { await self?.controller.activate() } },
+                onClose: { [weak self] in self?.onboarding = nil })
+            onboarding?.show()
+        } catch { showError(error.localizedDescription) }
     }
 
     private func show(_ state: SessionController.State) {

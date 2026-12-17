@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import Duosor
 
 let projectRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -10,6 +11,12 @@ func shippedConfig() throws -> AppConfig {
 
 func projectFile(_ path: String) throws -> String {
     try String(contentsOf: projectRoot.appending(path: path), encoding: .utf8)
+}
+
+/// The live tests read their key from `.env`. The app itself only uses the Keychain.
+func geminiTestKey() throws -> String {
+    let line = try projectFile(".env").split(separator: "\n").first { $0.hasPrefix("GEMINI_API_KEY=") }
+    return try #require(line).dropFirst("GEMINI_API_KEY=".count).trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
 }
 
 /// Parses an action the way it arrives from the brain, against a 1920x1080 screenshot of a 2560x1440 display.

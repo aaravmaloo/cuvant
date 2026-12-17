@@ -24,7 +24,7 @@ struct ApprovalPrompt: View {
     }
 }
 
-private struct HoldButton: View {
+struct HoldButton: View {
     private static let release = Animation.easeOut(duration: 0.2)
 
     let approval: Approval

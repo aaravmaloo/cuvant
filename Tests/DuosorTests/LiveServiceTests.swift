@@ -17,7 +17,7 @@ struct LiveVoiceTests {
 
     /// Speaks to the model and returns what it hands over, or what it answers by itself.
     private func listen(to spoken: String) async throws -> (requests: [String], answer: String) {
-        let key = try #require(AppEnvironment.parseDotEnv(projectFile(".env"))["GEMINI_API_KEY"])
+        let key = try geminiTestKey()
         let client = GeminiLiveClient(apiKey: key)
         try await client.connect(setup: LiveProtocol.setup(
             config: shippedConfig(), systemInstruction: projectFile("Config/voice-instruction.md")))

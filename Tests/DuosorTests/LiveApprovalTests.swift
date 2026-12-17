@@ -49,8 +49,7 @@ struct LiveApprovalTests {
 
     @Test(arguments: cases) func ratesTheStep(_ step: Case) async throws {
         try await Task.sleep(for: .seconds(4.5))
-        let dotEnv = AppEnvironment.parseDotEnv(try projectFile(".env"))
-        let judge = ApprovalJudge(apiKey: try #require(dotEnv["GEMINI_API_KEY"]),
+        let judge = ApprovalJudge(apiKey: try geminiTestKey(),
                                   instruction: try projectFile("Config/approval-instruction.md"), config: try shippedConfig())
         let began = ContinuousClock.now
         let severity = try await judge.severity(of: .init(

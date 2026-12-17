@@ -19,9 +19,4 @@ struct LiveProtocolTests {
         #expect(LiveProtocol.events(from: Data(#"{"usageMetadata":{}}"#.utf8)).isEmpty)
         #expect(LiveProtocol.events(from: Data("not json".utf8)).isEmpty)
     }
-
-    @Test func parsesDotEnv() {
-        let values = AppEnvironment.parseDotEnv("# note\nGEMINI_API_KEY=\"a=b\"\n\n OTHER = x \n")
-        #expect(values == ["GEMINI_API_KEY": "a=b", "OTHER": "x"])
-    }
 }

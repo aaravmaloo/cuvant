@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// JSON-RPC over stdio to a local `codex app-server`, which is signed in with the user's ChatGPT plan.
 @MainActor
@@ -16,10 +16,19 @@ final class CodexConnection {
     private var nextID = 0
     private var reader: Task<Void, Never>?
 
-    func start(home: URL) throws {
-        // A login shell finds codex and node wherever the user installed them.
+    /// Sent as a notification when there is no codex on this Mac.
+    static let missing = "duosor/codexMissing"
+
+    func start(home: URL) async throws {
+        // A login shell finds codex and node wherever the user installed them. The ChatGPT app brings its own copy.
+        let script = """
+            codex=$(whence -p codex) || codex=$0
+            [[ -x $codex ]] || { echo '{"method":"\(Self.missing)"}'; exit 1 }
+            exec $codex app-server
+            """
+        let chatGPT = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex")
         process.executableURL = URL(filePath: "/bin/zsh")
-        process.arguments = ["-lic", "exec codex app-server"]
+        process.arguments = ["-lic", script, chatGPT?.appending(path: "Contents/Resources/codex-cli/bin/codex").path ?? ""]
         process.environment = ProcessInfo.processInfo.environment.merging(["CODEX_HOME": home.path]) { $1 }
         process.currentDirectoryURL = home
         process.standardInput = input
@@ -32,6 +41,11 @@ final class CodexConnection {
             do { for try await line in lines { self?.receive(line) } } catch {}
             self?.exited()
         }
+        _ = try await request("initialize", [
+            "clientInfo": ["name": "duosor", "version": "0.2"],
+            "capabilities": ["experimentalApi": true],  // needed for dynamicTools
+        ])
+        notify("initialized")
     }
 
     func stop() {
@@ -56,7 +70,7 @@ final class CodexConnection {
     func reject(_ id: Any) { send(["id": id, "error": ["code": -32601, "message": "Not supported by Duosor"]]) }
 
     private static let exitError = DuosorError(
-        "Codex is not running. Check that `codex login status` works in Terminal.")
+        "Codex stopped running. Choose Set Up Duosor… in the menu to check your ChatGPT sign-in.")
 
     private func send(_ message: Message) {
         guard var data = try? JSONSerialization.data(withJSONObject: message) else { return }

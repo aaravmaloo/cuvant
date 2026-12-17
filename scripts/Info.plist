@@ -5,12 +5,12 @@
     <key>CFBundleIdentifier</key><string>local.duosor</string>
     <key>CFBundleName</key><string>Duosor</string>
     <key>CFBundleExecutable</key><string>Duosor</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>Duosor listens to your voice during a session.</string>
-    <key>NSDesktopFolderUsageDescription</key><string>Duosor reads its settings and .env from its project folder.</string>
 </dict>
 </plist>

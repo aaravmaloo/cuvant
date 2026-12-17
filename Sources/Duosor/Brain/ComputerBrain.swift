@@ -35,13 +35,9 @@ final class ComputerBrain {
     func start(instruction: String, codexConfig: URL) async throws {
         connection.onMessage = { [weak self] in self?.receive($0) }
         connection.onExit = { [weak self] in self?.finish("failed: the computer agent stopped running") }
-        let home = try Self.prepareHome(codexConfig: codexConfig)
-        try connection.start(home: home)
-        _ = try await connection.request("initialize", [
-            "clientInfo": ["name": "duosor", "version": "0.2"],
-            "capabilities": ["experimentalApi": true],  // needed for dynamicTools
-        ])
-        connection.notify("initialized")
+        guard CodexHome.isSignedIn else { throw DuosorError("Sign in to ChatGPT first: Set Up Duosor… in the menu.") }
+        let home = try CodexHome.prepare(codexConfig: codexConfig)
+        try await connection.start(home: home)
         threadID = try await startThread(instruction: instruction, home: home)
         try await warmUp(instruction: instruction, home: home)
     }
@@ -172,21 +168,5 @@ final class ComputerBrain {
             }
             connection.respond(to: id, result: ["success": true, "contentItems": content])
         }
-    }
-
-    /// A separate Codex profile that shares only the login, so personal rules and plugins stay out of the brain.
-    private static func prepareHome(codexConfig: URL) throws -> URL {
-        let files = FileManager.default
-        let login = files.homeDirectoryForCurrentUser.appending(path: ".codex/auth.json")
-        guard files.fileExists(atPath: login.path) else {
-            throw DuosorError("Codex is not signed in. Run `codex login` in Terminal and choose ChatGPT.")
-        }
-        let home = URL.applicationSupportDirectory.appending(path: "Duosor/codex")
-        try files.createDirectory(at: home, withIntermediateDirectories: true)
-        let link = home.appending(path: "auth.json")
-        try? files.removeItem(at: link)
-        try files.createSymbolicLink(at: link, withDestinationURL: login)
-        try Data(contentsOf: codexConfig).write(to: home.appending(path: "config.toml"))
-        return home
     }
 }

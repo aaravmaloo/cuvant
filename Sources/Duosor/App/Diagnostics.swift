@@ -12,7 +12,7 @@ enum Diagnostics {
         print("screen recording: \(CGPreflightScreenCaptureAccess())  accessibility: \(AXIsProcessTrusted())  "
             + "microphone: \(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)")
         do {
-            let config = try AppEnvironment.load().config
+            let config = try AppConfig.load()
             let catalog = AppCatalog.installed()
             print("config: brain \(config.brainModel), voice \(config.voiceModel)")
             print("apps: \(catalog.listedNames.count), default browser \(AppCatalog.defaultBrowser)")
