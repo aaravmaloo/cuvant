@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "Duosor",
+    name: "Cuvant",
     platforms: [.macOS(.v15)],
     targets: [
-        .executableTarget(name: "Duosor"),
-        .testTarget(name: "DuosorTests", dependencies: ["Duosor"], exclude: ["Screens"]),
+        .executableTarget(name: "Cuvant"),
+        .testTarget(name: "CuvantTests", dependencies: ["Cuvant"], exclude: ["Screens"]),
     ],
     swiftLanguageModes: [.v5]
 )
