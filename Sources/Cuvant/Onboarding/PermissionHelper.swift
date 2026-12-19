@@ -6,8 +6,8 @@ import SwiftUI
 final class PermissionHelper {
     private static let size = CGSize(width: 400, height: 76)
     private static let settingsID = "com.apple.systempreferences"
-    private static let sidebarWidth = 220.0
-    private static let bottomMargin = 18.0
+    private static let sidebarWidth: CGFloat = 220
+    private static let bottomMargin: CGFloat = 18
 
     private(set) var permission: Permission?
     private let panel: NSPanel
@@ -48,8 +48,8 @@ final class PermissionHelper {
 
     private func place(on settings: CGRect) {
         let list = (settings.minX + Self.sidebarWidth)...settings.maxX
-        panel.setFrameOrigin(CGPoint(x: (list.lowerBound + list.upperBound - Self.size.width) / 2,
-                                     y: settings.minY + Self.bottomMargin))
+        let x: CGFloat = (list.lowerBound + list.upperBound - Self.size.width) / 2
+        panel.setFrameOrigin(CGPoint(x: x, y: settings.minY + Self.bottomMargin))
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
