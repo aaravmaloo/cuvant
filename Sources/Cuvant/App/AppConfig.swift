@@ -53,11 +53,8 @@ struct AppConfig: Decodable {
 }
 
 extension AppConfig {
-    /// The settings inside the app, or the ones in the project folder when there is no app around the program.
-    static let directory: URL = {
-        let bundled = Bundle.main.bundleURL.appending(path: "Contents/Resources/Config")
-        return FileManager.default.fileExists(atPath: bundled.path) ? bundled : URL(filePath: "Config")
-    }()
+    /// The bundled settings directory inside Cuvant.app.
+    static let directory = Bundle.main.bundleURL.appending(path: "Contents/Resources/Config")
 
     static let codexConfig = directory.appending(path: "codex.toml")
 

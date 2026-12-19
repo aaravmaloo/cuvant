@@ -25,7 +25,7 @@ actor ActionExecutor {
     }()
 
     /// `waitForQuietMouse` runs before the user's pointer is borrowed.
-    init(config: AppConfig, catalog: AppCatalog, waitForQuietMouse: @escaping @Sendable () async throws -> Void = {}) {
+    init(config: AppConfig, catalog: AppCatalog, waitForQuietMouse: @escaping @Sendable () async throws -> Void) {
         accessibility = AccessibilityReader(maxElements: config.maxAccessibilityElements)
         presser = ElementPresser(accessibility: accessibility)
         self.catalog = catalog

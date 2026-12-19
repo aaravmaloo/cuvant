@@ -15,7 +15,7 @@ final class Agent {
 
     var isWorking: Bool { brain.isWorking }
 
-    init(environment: AppEnvironment, onAction: @escaping (String) -> Void, onWords: @escaping (String) -> Void = { _ in },
+    init(environment: AppEnvironment, onAction: @escaping (String) -> Void,
          onTitle: @escaping (String) -> Void = { _ in }, onDoubleEscape: @escaping () -> Void) {
         self.environment = environment
         let config = environment.config
@@ -34,10 +34,7 @@ final class Agent {
             onAction: onAction)
         brain = ComputerBrain(
             config: config,
-            onWords: { words in
-                overlay.write(words, isFinished: false)
-                onWords(words)
-            },
+            onWords: { overlay.write($0, isFinished: false) },
             onSketch: { command in
                 if case .success(.title(let title)) = command { return onTitle(title) }
                 desktop.draw(command)

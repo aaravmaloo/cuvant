@@ -42,11 +42,6 @@ final class CommandBar {
             startTyping: { [weak self] in self?.startTyping() }, stopTyping: { [weak self] in self?.stopTyping() }))
     }
 
-    func show() {
-        place()
-        panel.orderFrontRegardless()
-    }
-
     /// Typing works without taking the user's app out of front.
     func startTyping() {
         place()
