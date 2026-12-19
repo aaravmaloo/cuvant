@@ -13,11 +13,7 @@
 <p>
   <img src="https://img.shields.io/badge/macOS-15%2B-0B0D12?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 15+" />
   <img src="https://img.shields.io/badge/Swift-6-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="Swift 6" />
-  <img src="https://img.shields.io/badge/Dependencies-Zero-0B0D12?style=for-the-badge" alt="Zero external dependencies" />
-  <img src="https://img.shields.io/badge/Voice-Gemini%20Live-1A73E8?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini Live" />
-  <img src="https://img.shields.io/badge/Brain-ChatGPT%20%2F%20Codex-10A37F?style=for-the-badge&logo=openai&logoColor=white" alt="ChatGPT via Codex" />
-  <img src="https://img.shields.io/badge/Safety-Hold--to--Allow-D62129?style=for-the-badge" alt="Hold-to-allow safety gate" />
-</p>
+ 
 
 <p>
   <a href="#what-it-does">What it does</a> •
@@ -130,31 +126,6 @@ Cuvant treats everything on screen (web pages, emails, chats, UI labels) as untr
 
 5. **Fail-safe and kill switch.** If Gemini is unreachable or times out after `4s`, Cuvant falls back to `medium` approval. Pressing `Esc` twice within 1 second stops any running action, refuses pending prompts, and ends the session.
 
-## Live canvas
-
-Cuvant places a borderless, click-through `CanvasView` over every display. When the brain writes a line starting with `{`, `MessageReader` parses it right away and `Pen` draws strokes at hand speed while the rest of the message streams in:
-
-```jsonl
-{"title":"Pointing out Export"}
-{"circle":"export-btn","around":[1210,60,1290,92],"color":"red"}
-{"write":"hint","at":[980,120],"text":"Export as PDF here","size":24}
-{"arrow":"to-export","from":[1180,132],"to":[1210,76],"color":"teal"}
-{"box":"card","items":["hint"],"color":"black","fill":"white"}
-```
-
-| Command | What it does |
-| :--- | :--- |
-| `title` | Sets the short task title in the Command Bar without drawing on the canvas |
-| `write` | Places text at pixel `[x, y]` with auto-contrasting paper or a transparent background |
-| `stroke` | Draws an SVG path (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`) with fill and stroke width |
-| `arrow` | Draws a curved arrow with an open arrowhead |
-| `circle` | Draws an ellipse padded around a `[left, top, right, bottom]` box |
-| `box` | Draws a rounded rectangle behind a list of named items |
-| `change` | Moves, scales, recolors, or rewords an existing item in place |
-| `erase` | Removes one named item (`{"erase":"hint"}`) or clears the whole canvas (`{"erase":"all"}`) |
-
-Drawings stay visible between requests until the brain erases them or you click the eraser button in the Command Bar.
-
 ## Quick start
 
 ### Prerequisites
@@ -204,28 +175,6 @@ On first launch, Cuvant opens a 6-step setup window:
 | **`Esc`** | Refuses a pending approval prompt or closes the typing field |
 | **`Esc` `Esc`** *(within 1s)* | Emergency stop. Interrupts actions, refuses open approvals, and stops Cuvant from any app |
 
-### CLI modes
-
-You can run the binary inside `Cuvant.app` directly from Terminal.
-
-#### `--ask`
-
-Runs one or more typed requests in order without opening the microphone, and prints timestamped actions, titles, and answers:
-
-```bash
-build/Cuvant.app/Contents/MacOS/Cuvant --ask \
-  "Open Calculator and compute 42 * 17" \
-  "Circle the result on screen"
-```
-
-#### `--diagnose`
-
-Checks permissions, config loading, installed app discovery, and `ScreenCaptureKit` capture and settle times. It also runs synthetic clicks, shortcuts, and Unicode typing in a temporary test window (verifying they are not mistaken for physical input) and records 2 seconds of 16 kHz microphone audio. Nothing leaves your Mac.
-
-```bash
-build/Cuvant.app/Contents/MacOS/Cuvant --diagnose
-```
-
 ## Desktop actions
 
 <details>
@@ -265,29 +214,6 @@ Runtime settings and system prompts are stored in [`Config/`](Config/). `bundle.
 - **Isolated Codex home:** `~/Library/Application Support/Cuvant/codex/`
 - **Gemini API key:** macOS Keychain (`service: "Cuvant"`, `account: "Gemini API key"`)
 
-## Project layout
-
-```text
-cuvant/
-├── Package.swift                 # Swift 6.0 package, macOS 15+, no external dependencies
-├── Config/                       # Runtime config, Codex lockdown profile, and Markdown prompts
-├── brand/                        # App icon (.icns/.png/.svg), menu bar templates, adaptive marks
-├── scripts/
-│   ├── bundle.sh                 # Release build, vtool SDK stamp, resource bundle, and codesign
-│   └── Info.plist                # Accessory menu bar app metadata and microphone usage text
-├── Sources/Cuvant/
-│   ├── Actions/                  # ActionExecutor, ElementPresser, SafetyGate, ApprovalJudge, UserInputMonitor
-│   ├── App/                      # Entrypoint, AppDelegate, Agent, SessionController, HotKey, Diagnostics, CLI
-│   ├── Audio/                    # AVAudioEngine 16 kHz mono PCM16 microphone capture and converter
-│   ├── Brain/                    # ComputerBrain, CodexConnection, CodexHome, ChatGPTAccount, ActTool
-│   ├── Capture/                  # ScreenCaptureKit capture, FrameSignature settle detection, ScreenChanges diff, AX reader
-│   ├── Onboarding/               # 6-step SwiftUI setup wizard and local key practice
-│   ├── Overlay/                  # Floating CommandBar pill, ApprovalPrompt hold button, AgentCursor, ScreenOverlay
-│   ├── Sketch/                   # Streaming JSONL MessageReader, SVGPath parser, Pen, Canvas, and CanvasView
-│   └── Voice/                    # GeminiLiveClient WebSocket, LiveProtocol, VoiceInput, VoiceTools
-└── Tests/CuvantTests/            # Offline unit tests and opt-in live Voice, Brain, and Approval suites
-```
-
 ## Testing
 
 ### Offline unit tests
@@ -312,15 +238,3 @@ cp .env.example .env
 # Add GEMINI_API_KEY=... to .env (used only by live tests; the app reads from Keychain)
 CUVANT_LIVE_TESTS=1 swift test
 ```
-
-<div align="center">
-
-<br />
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/cuvant-mark-white.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="brand/cuvant-mark-black.svg" />
-  <img src="brand/cuvant-mark-black.svg" alt="Cuvant mark" width="28" height="28" />
-</picture>
-
-</div>
