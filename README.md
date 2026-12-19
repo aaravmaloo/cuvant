@@ -79,7 +79,19 @@ Codex runs in a locked-down folder with its built-in tools turned off, so every 
 
 ## Quick start
 
-**You need:** macOS 15+, Xcode Command Line Tools (`xcode-select --install`), a ChatGPT account (with the [ChatGPT Mac app](https://chatgpt.com/download) or `codex` CLI), and a free [Gemini API key](https://aistudio.google.com/apikey).
+**You need:** macOS 15+, a ChatGPT account (with the [ChatGPT Mac app](https://chatgpt.com/download) or `codex` CLI), and a free [Gemini API key](https://aistudio.google.com/apikey).
+
+### Install with Homebrew
+
+```bash
+brew install --cask aaravmaloo/tap/cuvant
+```
+
+Since Cuvant is not notarized yet, open **System Settings > Privacy & Security** and click **Open Anyway** on first launch.
+
+### Or build from source
+
+Requires Xcode Command Line Tools (`xcode-select --install`):
 
 ```bash
 git clone https://github.com/aaravmaloo/cuvant.git
